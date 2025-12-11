@@ -1,0 +1,128 @@
+#include <Wire.h>
+#include <Adafruit_LiquidCrystal.h>
+
+// Initialize LCD using Adafruit LiquidCrystal library
+Adafruit_LiquidCrystal lcd(0);  // Uses default I2C address (typically 0x20, 0x27, or 0x3F)
+
+// Button pins
+const int left_button = 2;
+const int right_button = 4;
+const int up_button = 7;
+const int down_button = 8;
+
+int hours_FT = 12, minutes_FT = 0, seconds_FT = 0;
+int sel_digit_FT = 0;  // 0 = Hours, 1 = Minutes, 2 = Seconds
+unsigned long ms_FT = 0;  
+
+int minutes_TMR = 0, seconds_TMR = 0;
+bool timer_running = false;
+unsigned long ms_TMR = 0;  
+
+// Button debouncing variables
+unsigned long lastPressTime = 0;
+const int debounceDelay = 200;  
+
+void setup() {
+    lcd.begin(20, 4); // Initialize for a 20x4 LCD
+    lcd.setBacklight(HIGH);
+
+    pinMode(left_button, INPUT_PULLUP);
+    pinMode(right_button, INPUT_PULLUP);
+    pinMode(up_button, INPUT_PULLUP);
+    pinMode(down_button, INPUT_PULLUP);
+}
+
+void loop() {
+    update_faketime(); 
+    move_buttons(); 
+    update_display();  
+    update_timer();
+    delay(50);
+}
+
+void move_buttons() {
+    unsigned long currentTime = millis();
+    if (currentTime - lastPressTime > debounceDelay) {
+        if (digitalRead(left_button) == LOW) {
+            sel_digit_FT = (sel_digit_FT + 2) % 3;
+            lastPressTime = currentTime;
+        }
+        if (digitalRead(right_button) == LOW) {
+            sel_digit_FT = (sel_digit_FT + 1) % 3;
+            lastPressTime = currentTime;
+        }
+        if (digitalRead(up_button) == LOW) {
+            increase_digit();
+            lastPressTime = currentTime;
+        }
+        if (digitalRead(down_button) == LOW) {
+            decrease_digit();
+            lastPressTime = currentTime;
+        }
+    }
+}
+
+void increase_digit() {
+    switch (sel_digit_FT) {
+        case 0: hours_FT = (hours_FT + 1) % 24; break; 
+        case 1: minutes_FT = (minutes_FT + 1) % 60; break;
+        case 2: seconds_FT = (seconds_FT + 1) % 60; break;
+    }
+}
+
+void decrease_digit() {
+    switch (sel_digit_FT) {
+        case 0: hours_FT = (hours_FT - 1 + 24) % 24; break;
+        case 1: minutes_FT = (minutes_FT - 1 + 60) % 60; break;
+        case 2: seconds_FT = (seconds_FT - 1 + 60) % 60; break;
+    }
+}
+
+void update_faketime() {
+    unsigned long ms_C = millis();
+    if (ms_C - ms_FT >= 1000) {
+        ms_FT = ms_C;
+        seconds_FT++;
+        if (seconds_FT >= 60) {
+            seconds_FT = 0;
+            minutes_FT++;
+            if (minutes_FT >= 60) {
+                minutes_FT = 0;
+                hours_FT = (hours_FT + 1) % 24;
+            }
+        }
+    }
+}
+
+void update_timer() {
+    if (timer_running) {
+        unsigned long ms_C = millis();
+        if (ms_C - ms_TMR >= 1000) {
+            ms_TMR = ms_C;
+            if (seconds_TMR > 0 || minutes_TMR > 0) {
+                if (seconds_TMR == 0) {
+                    minutes_TMR--;
+                    seconds_TMR = 59;
+                } else {
+                    seconds_TMR--;
+                }
+            }
+        }
+    }
+}
+
+void update_display() {
+    lcd.setCursor(0, 0);
+    lcd.print("fake time: ");
+    lcd.print(format_time_LCD(hours_FT, minutes_FT, seconds_FT));
+
+    lcd.setCursor(0, 1);
+    lcd.print("timer: ");
+    lcd.print(format_time_LCD(0, minutes_TMR, seconds_TMR));
+}
+
+String format_time_LCD(int h, int m, int s) {
+    char buf[9];
+    sprintf(buf, "%02d:%02d:%02d", h, m, s);
+    return String(buf);
+}

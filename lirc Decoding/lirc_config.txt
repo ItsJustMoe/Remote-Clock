@@ -1,0 +1,33 @@
+# Save as /etc/lirc/lircd.conf.d/nursing_remote.conf
+# LIRC configuration for nursing simulation remote
+
+begin remote
+  name  nursing_remote
+  bits           32
+  flags SPACE_ENC|CONST_LENGTH
+  eps            30
+  aeps          100
+
+  header       9000  4500
+  one           560  1690
+  zero          560   560
+  ptrail        560
+  repeat       9000  2250
+  pre_data_bits   16
+  pre_data       0x0001
+  gap          108000
+  toggle_bit_mask 0x0
+
+  begin codes
+    SET_SIM_TIME      0x10000000
+    SET_TIMER         0x11000000
+    START_STOP        0x12000000
+    RESET             0x13000000
+    TOGGLE_SECONDS    0x14000000
+    TOGGLE_DATE       0x15000000
+    MODE_REAL         0x20000000
+    MODE_SIM          0x21000000
+    MODE_STOPWATCH    0x22000000
+    MODE_TIMER        0x23000000
+  end codes
+end remote

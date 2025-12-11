@@ -1,0 +1,32 @@
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+// Create LCD object 
+// Parameters: I2C Address, Characters per Row, Number of Rows
+LiquidCrystal_I2C lcd(0x23, 20, 4);
+
+void setup() {
+  // Initialize the LCD
+  lcd.init();
+  
+  // Turn on the backlight
+  lcd.backlight();
+  
+  // Clear the LCD screen
+  lcd.clear();
+  
+  // Set cursor to first column, first row
+  lcd.setCursor(0, 0);
+  
+  // Print "Hello World"
+  lcd.print("Hello World!");
+  
+  // Optional: Print on second line
+  lcd.setCursor(0, 1);
+  lcd.print("Nursing Simulation");
+}
+
+void loop() {
+  // Nothing needed in the loop for this simple example
+  // The message will remain static on the screen
+}
